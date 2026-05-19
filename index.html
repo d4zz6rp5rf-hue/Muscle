@@ -1,0 +1,508 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATHLON</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+background:#0b0f1a;
+color:white;
+padding-bottom:100px;
+}
+
+header{
+padding:28px 22px 10px;
+}
+
+h1{
+font-size:34px;
+font-weight:800;
+letter-spacing:-1px;
+}
+
+.subtitle{
+color:#94a3b8;
+margin-top:4px;
+}
+
+.tabs{
+display:flex;
+gap:10px;
+padding:15px 20px;
+position:sticky;
+top:0;
+background:#0b0f1a;
+z-index:100;
+}
+
+.tab-btn{
+flex:1;
+padding:14px;
+border:none;
+border-radius:16px;
+background:#131a2b;
+color:white;
+font-weight:700;
+}
+
+.active{
+background:linear-gradient(135deg,#3b82f6,#2563eb);
+}
+
+.screen{
+display:none;
+padding:0 20px;
+}
+
+.show{
+display:block;
+}
+
+.card{
+background:#131a2b;
+border-radius:24px;
+padding:18px;
+margin-bottom:18px;
+border:1px solid rgba(255,255,255,0.05);
+}
+
+.exercise{
+background:#1a2238;
+border-radius:20px;
+padding:16px;
+margin-top:14px;
+}
+
+.exercise-top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:14px;
+}
+
+.exercise-name{
+font-size:18px;
+font-weight:700;
+}
+
+.series{
+display:flex;
+gap:10px;
+margin-bottom:10px;
+}
+
+input{
+width:100%;
+padding:14px;
+border:none;
+border-radius:14px;
+background:#0f172a;
+color:white;
+font-size:15px;
+}
+
+button{
+border:none;
+cursor:pointer;
+}
+
+.add-btn{
+width:100%;
+padding:14px;
+border-radius:16px;
+background:#2563eb;
+color:white;
+font-weight:700;
+margin-top:10px;
+}
+
+.save-btn{
+width:100%;
+padding:16px;
+border-radius:18px;
+background:linear-gradient(135deg,#22c55e,#16a34a);
+color:white;
+font-size:16px;
+font-weight:800;
+margin-top:18px;
+}
+
+.timer-box{
+text-align:center;
+}
+
+.timer{
+font-size:56px;
+font-weight:800;
+margin:18px 0;
+}
+
+.small{
+color:#94a3b8;
+font-size:14px;
+}
+
+.history-item{
+background:#1a2238;
+padding:14px;
+border-radius:18px;
+margin-bottom:12px;
+}
+
+select{
+width:100%;
+padding:14px;
+border-radius:14px;
+border:none;
+background:#0f172a;
+color:white;
+margin-top:10px;
+}
+
+.checkbox{
+width:24px;
+height:24px;
+}
+
+.progress-card{
+background:#1a2238;
+padding:14px;
+border-radius:18px;
+margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>ATHLON</h1>
+<div class="subtitle">Workout Tracker</div>
+</header>
+
+<div class="tabs">
+<button class="tab-btn active" onclick="showTab('workout',this)">Workout</button>
+<button class="tab-btn" onclick="showTab('progress',this)">Progression</button>
+<button class="tab-btn" onclick="showTab('history',this)">Historique</button>
+</div>
+
+<div id="workout" class="screen show">
+
+<div class="card timer-box">
+<div class="small">Timer repos</div>
+<div class="timer" id="timer">90</div>
+<button class="add-btn" onclick="startTimer()">Lancer timer</button>
+</div>
+
+<div class="card">
+<div class="small">Choisir séance</div>
+
+<select id="workoutSelect" onchange="loadWorkout()">
+<option value="0">Séance 1</option>
+<option value="1">Séance 2</option>
+<option value="2">Séance 3</option>
+</select>
+</div>
+
+<div class="card">
+<div id="exerciseList"></div>
+
+<button class="save-btn" onclick="saveWorkout()">
+Sauvegarder séance
+</button>
+</div>
+
+</div>
+
+<div id="progress" class="screen">
+<div class="card">
+<h2>📈 Progression par exercice</h2>
+<div id="progressList"></div>
+</div>
+</div>
+
+<div id="history" class="screen">
+<div class="card">
+<h2>🕓 Historique</h2>
+<div id="historyList"></div>
+</div>
+</div>
+
+<script>
+
+const workouts = [
+[
+"Développé couché",
+"Tirage vertical",
+"Militaire",
+"Tirage horizontal",
+"Fly pecs",
+"Leg extension",
+"Biceps",
+"Triceps"
+],
+[
+"Presse",
+"Leg curl",
+"Leg extension",
+"Mollets",
+"Élévations latérales",
+"Tirage horizontal",
+"Tirage vertical",
+"Biceps",
+"Triceps"
+],
+[
+"Militaire",
+"Élévations latérales",
+"Push press",
+"Tirage horizontal",
+"Ski dos",
+"Biceps",
+"Triceps",
+"Leg curl"
+]
+];
+
+let history = JSON.parse(localStorage.getItem("history")) || [];
+let currentWorkout = [];
+
+function showTab(id,btn){
+
+document.querySelectorAll(".screen").forEach(s=>{
+s.classList.remove("show");
+});
+
+document.querySelectorAll(".tab-btn").forEach(b=>{
+b.classList.remove("active");
+});
+
+document.getElementById(id).classList.add("show");
+btn.classList.add("active");
+
+renderProgress();
+renderHistory();
+}
+
+function loadWorkout(){
+
+const index = document.getElementById("workoutSelect").value;
+
+currentWorkout = workouts[index].map(ex=>({
+name:ex,
+done:false,
+sets:[
+{weight:"",reps:""},
+{weight:"",reps:""},
+{weight:"",reps:""}
+]
+}));
+
+renderWorkout();
+}
+
+function renderWorkout(){
+
+const container = document.getElementById("exerciseList");
+container.innerHTML = "";
+
+currentWorkout.forEach((ex,i)=>{
+
+const div = document.createElement("div");
+div.className = "exercise";
+
+div.innerHTML = `
+<div class="exercise-top">
+<div class="exercise-name">${ex.name}</div>
+<input type="checkbox" class="checkbox"
+${ex.done ? "checked" : ""}
+onchange="toggleDone(${i})">
+</div>
+
+${ex.sets.map((set,s)=>`
+<div class="series">
+<input type="number"
+placeholder="Poids"
+value="${set.weight}"
+onchange="updateSet(${i},${s},'weight',this.value)">
+
+<input type="number"
+placeholder="Reps"
+value="${set.reps}"
+onchange="updateSet(${i},${s},'reps',this.value)">
+</div>
+`).join("")}
+
+<button class="add-btn"
+onclick="addSet(${i})">
++ Ajouter une série
+</button>
+`;
+
+container.appendChild(div);
+
+});
+
+}
+
+function updateSet(i,s,field,val){
+currentWorkout[i].sets[s][field]=val;
+}
+
+function addSet(i){
+
+currentWorkout[i].sets.push({
+weight:"",
+reps:""
+});
+
+renderWorkout();
+}
+
+function toggleDone(i){
+currentWorkout[i].done = !currentWorkout[i].done;
+}
+
+function saveWorkout(){
+
+history.unshift({
+date:new Date().toLocaleString("fr-FR"),
+exercises:JSON.parse(JSON.stringify(currentWorkout))
+});
+
+localStorage.setItem("history",JSON.stringify(history));
+
+renderProgress();
+renderHistory();
+
+alert("Séance sauvegardée");
+
+}
+
+function renderHistory(){
+
+const container = document.getElementById("historyList");
+
+if(history.length===0){
+container.innerHTML="<div class='small'>Aucune séance</div>";
+return;
+}
+
+container.innerHTML = history.map(h=>`
+<div class="history-item">
+<strong>${h.date}</strong>
+
+${h.exercises.map(ex=>`
+<div style="margin-top:10px;">
+<div><strong>${ex.name}</strong></div>
+
+${ex.sets.map((s,index)=>`
+<div class="small">
+Série ${index+1} :
+${s.weight || "-"} kg × ${s.reps || "-"} reps
+</div>
+`).join("")}
+</div>
+`).join("")}
+
+</div>
+`).join("");
+
+}
+
+function renderProgress(){
+
+const container = document.getElementById("progressList");
+
+let latest = {};
+
+history.forEach(session=>{
+
+session.exercises.forEach(ex=>{
+
+if(!latest[ex.name]){
+latest[ex.name]=[];
+}
+
+ex.sets.forEach(set=>{
+if(set.weight){
+latest[ex.name].push(
+`${set.weight}kg × ${set.reps || "?"}`
+);
+}
+});
+
+});
+
+});
+
+container.innerHTML = Object.keys(latest).map(name=>`
+<div class="progress-card">
+<div style="font-weight:700;font-size:18px;">
+${name}
+</div>
+
+<div class="small" style="margin-top:8px;">
+${latest[name].slice(0,8).join(" • ")}
+</div>
+</div>
+`).join("");
+
+}
+
+let countdown;
+
+function startTimer(){
+
+let time = 90;
+
+const timer = document.getElementById("timer");
+
+clearInterval(countdown);
+
+timer.innerText = time;
+
+countdown = setInterval(()=>{
+
+time--;
+
+timer.innerText = time;
+
+if(time<=0){
+
+clearInterval(countdown);
+
+timer.innerText = "GO";
+
+if(navigator.vibrate){
+navigator.vibrate([300,100,300]);
+}
+
+}
+
+},1000);
+
+}
+
+loadWorkout();
+
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('service-worker.js');
+}
+
+</script>
+
+</body>
+</html>
